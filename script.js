@@ -3,38 +3,61 @@ const careForm = document.querySelector("#careForm");
 const saveMessage = document.querySelector("#saveMessage");
 
 if (careForm && saveMessage) {
-  /* Use the visitor's local calendar date, rather than a UTC date. */
+
+  /* Set the allowed date range automatically */
   function updateStartDateMinimum() {
     const today = new Date();
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, "0");
-    const day = String(today.getDate()).padStart(2, "0");
-    careForm.elements.planStart.min = year + "-" + month + "-" + day;
+    const maximumDate = new Date(today);
+
+    maximumDate.setFullYear(today.getFullYear() + 1);
+
+    function formatDate(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+
+      return year + "-" + month + "-" + day;
+    }
+
+    careForm.elements.planStart.min = formatDate(today);
+    careForm.elements.planStart.max = formatDate(maximumDate);
   }
 
   updateStartDateMinimum();
-  careForm.elements.planStart.addEventListener("focus", updateStartDateMinimum);
+
+  careForm.elements.planStart.addEventListener(
+    "focus", updateStartDateMinimum
+  );
 
   careForm.addEventListener("submit", function (event) {
     event.preventDefault();
 
-    /* Recheck in case the page has stayed open past midnight. */
+    /* Recheck the date before saving */
     updateStartDateMinimum();
+
     if (!careForm.reportValidity()) {
       return;
     }
 
     const formData = new FormData(careForm);
     const carePlan = Object.fromEntries(formData.entries());
-    carePlan.includePlaytime = careForm.elements.includePlaytime.checked;
+
+    carePlan.includePlaytime =
+      careForm.elements.includePlaytime.checked;
 
     try {
-      localStorage.setItem("pawfectCarePlan", JSON.stringify(carePlan));
+      localStorage.setItem(
+        "pawfectCarePlan", JSON.stringify(carePlan)
+      );
+
       saveMessage.className = "alert alert-success mt-3";
+
       saveMessage.textContent =
-        "Care plan saved in this browser. Your pet's personal assistant deserves a treat too!";
+        "It's giving responsible pet parent! Your care plan is saved. 🐾";
+
     } catch (error) {
       saveMessage.className = "alert alert-danger mt-3";
+
       saveMessage.textContent =
         "Your browser could not save the plan. Please check its storage settings.";
     }
@@ -60,19 +83,27 @@ if (careForm && saveMessage) {
   }
 
   clearPlannerDisplay();
-  window.addEventListener("pageshow", clearPlannerDisplay);
+
+  window.addEventListener("pageshow", function () {
+    clearPlannerDisplay();
+    updateStartDateMinimum();
+  });
 
   const loadPlanButton = document.querySelector("#loadPlanButton");
 
   if (loadPlanButton) {
+
     loadPlanButton.addEventListener("click", function () {
+
       try {
         const savedPlan = localStorage.getItem("pawfectCarePlan");
 
         if (!savedPlan) {
           saveMessage.className = "alert alert-info mt-3";
+
           saveMessage.textContent =
             "There is no saved plan in this browser yet. Your pet's planning adventure starts here!";
+
           return;
         }
 
@@ -86,8 +117,16 @@ if (careForm && saveMessage) {
         updateStartDateMinimum();
 
         const fieldNames = [
-          "ownerName", "petName", "ownerEmail", "petType", "petBreed",
-          "petAge", "petWeight", "planStart", "activityLevel", "careNotes"
+          "ownerName",
+          "petName",
+          "ownerEmail",
+          "petType",
+          "petBreed",
+          "petAge",
+          "petWeight",
+          "planStart",
+          "activityLevel",
+          "careNotes"
         ];
 
         for (const name of fieldNames) {
@@ -99,26 +138,37 @@ if (careForm && saveMessage) {
         }
 
         careForm.elements.includePlaytime.checked =
-          carePlan.includePlaytime === true || carePlan.includePlaytime === "yes";
+          carePlan.includePlaytime === true ||
+          carePlan.includePlaytime === "yes";
 
         for (const name of ["ownerName", "petName"]) {
           const field = careForm.elements.namedItem(name);
+
           if (field.value !== "" && field.value.trim() === "") {
-            field.setCustomValidity("Enter a name using more than just spaces.");
+            field.setCustomValidity(
+              "Enter a name using more than just spaces."
+            );
           }
         }
 
         saveMessage.className = "alert alert-info mt-3";
-        saveMessage.textContent =
-          "Your saved care plan has been loaded. You can edit it and save again.";
 
-        if (careForm.elements.planStart.validity.rangeUnderflow) {
+        saveMessage.textContent =
+          "Welcome back, pet parent! Your care plan is ready.";
+
+        if (
+          careForm.elements.planStart.validity.rangeUnderflow ||
+          careForm.elements.planStart.validity.rangeOverflow
+        ) {
           saveMessage.className = "alert alert-warning mt-3";
+
           saveMessage.textContent =
-            "Your saved plan has been loaded. Choose today or a future start date before saving again.";
+            "Your saved plan has been loaded. Choose a start date between today and one year from now before saving again.";
         }
+
       } catch (error) {
         saveMessage.className = "alert alert-warning mt-3";
+
         saveMessage.textContent =
           "Your saved plan could not be loaded. You can fill in a new plan.";
       }
@@ -128,6 +178,7 @@ if (careForm && saveMessage) {
 
 /* 2. Clear messages beside missing or invalid fields */
 if (careForm && saveMessage) {
+
   const fieldChecks = [
     {
       id: "ownerName",
@@ -142,7 +193,7 @@ if (careForm && saveMessage) {
     {
       id: "ownerEmail",
       missing: "Enter your email address.",
-      invalid: "Enter an email address in a format such as alex@example.com."
+      invalid: "Bestie, that email isn't quite emailing. Check it again!"
     },
     {
       id: "petType",
@@ -162,7 +213,9 @@ if (careForm && saveMessage) {
     {
       id: "planStart",
       missing: "Choose today or a future date for your plan to begin.",
-      invalid: "Choose a complete, valid date for today or later. Yesterday is already taken!"
+      invalid: "Choose a complete, valid start date.",
+      past: "Bestie, we're moving forward, not backwards! Choose today or a future date.",
+      future: "Bestie, we're planning pet care, not the next century! Choose a date within one year."
     },
     {
       id: "activityLow",
@@ -188,12 +241,16 @@ if (careForm && saveMessage) {
     if (check.field.type === "radio") {
       check.field.closest("fieldset").append(check.message);
     } else {
-      const fieldGroup = check.field.closest(".input-group") || check.field;
+      const fieldGroup =
+        check.field.closest(".input-group") || check.field;
+
       fieldGroup.insertAdjacentElement("afterend", check.message);
     }
 
     for (const control of check.controls) {
-      const description = control.getAttribute("aria-describedby") || "";
+      const description =
+        control.getAttribute("aria-describedby") || "";
+
       control.setAttribute(
         "aria-describedby",
         (description + " " + check.message.id).trim()
@@ -205,7 +262,9 @@ if (careForm && saveMessage) {
     field.setCustomValidity("");
 
     if (field.value !== "" && field.value.trim() === "") {
-      field.setCustomValidity("Enter a name using more than just spaces.");
+      field.setCustomValidity(
+        "Enter a name using more than just spaces."
+      );
     }
   }
 
@@ -223,8 +282,20 @@ if (careForm && saveMessage) {
     if (invalid) {
       check.message.textContent = check.invalid;
 
-      if (check.field.validity.valueMissing && !check.field.validity.badInput) {
+      if (
+        check.field.validity.valueMissing &&
+        !check.field.validity.badInput
+      ) {
         check.message.textContent = check.missing;
+
+      } else if (check.id === "planStart") {
+
+        if (check.field.validity.rangeUnderflow) {
+          check.message.textContent = check.past;
+
+        } else if (check.field.validity.rangeOverflow) {
+          check.message.textContent = check.future;
+        }
       }
     }
   }
@@ -232,38 +303,60 @@ if (careForm && saveMessage) {
   checkName(careForm.elements.ownerName);
   checkName(careForm.elements.petName);
 
-  /* The browser blocks saving and focuses the first invalid field. */
+  /* Block saving when a field is invalid */
   careForm.addEventListener("invalid", function (event) {
-    const check = fieldChecks.find(item => item.controls.includes(event.target));
+
+    const check = fieldChecks.find(
+      item => item.controls.includes(event.target)
+    );
 
     if (check) {
       showFieldMessage(check);
     }
 
     saveMessage.className = "alert alert-danger mt-3";
-    saveMessage.textContent =
-      "Your changes have not been saved. Please check the highlighted fields and try again.";
+
+    const hasMissingFields = fieldChecks.some(
+      item => item.field.validity.valueMissing
+    );
+
+    if (hasMissingFields) {
+      saveMessage.textContent =
+        "Oopsie! Let's fill in the missing details first.";
+    } else {
+      saveMessage.textContent =
+        "Your changes have not been saved. Please check the highlighted fields and try again.";
+    }
+
   }, true);
 
   careForm.addEventListener("input", function (event) {
+
     const field = event.target;
 
     if (field.name === "ownerName" || field.name === "petName") {
       checkName(field);
     }
 
-    const check = fieldChecks.find(item => item.controls.includes(field));
+    const check = fieldChecks.find(
+      item => item.controls.includes(field)
+    );
 
-    if (check && check.controls.some(control => control.classList.contains("is-invalid"))) {
+    if (check && check.controls.some(
+      control => control.classList.contains("is-invalid")
+    )) {
       showFieldMessage(check);
     }
 
     const hasErrors = fieldChecks.some(item =>
-      item.controls.some(control => control.classList.contains("is-invalid"))
+      item.controls.some(
+        control => control.classList.contains("is-invalid")
+      )
     );
 
     if (!hasErrors) {
       saveMessage.className = "alert alert-info mt-3";
+
       saveMessage.textContent =
         "You have unsaved changes. Choose Save care plan when you are ready.";
     }
@@ -275,10 +368,13 @@ const petCarousel = document.querySelector("#petCarousel");
 const carouselToggle = document.querySelector("#carouselToggle");
 
 if (petCarousel && carouselToggle) {
+
   const slideshow = bootstrap.Carousel.getOrCreateInstance(petCarousel);
+
   let isPaused = false;
 
   carouselToggle.addEventListener("click", function () {
+
     isPaused = !isPaused;
 
     if (isPaused) {
@@ -290,4 +386,3 @@ if (petCarousel && carouselToggle) {
     }
   });
 }
-

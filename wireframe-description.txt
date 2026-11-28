@@ -9,7 +9,7 @@ The project name appears at the top beside a menu button. Opening the menu revea
 A small Home label identifies the current page location.
 
 3. Carousel
-The Bootstrap carousel sits near the top below the navigation. It cycles through dog, cat, and rabbit photographs. On smartphones, short captions appear in a separate panel below each photo so they do not cover the animal. On wider screens, captions overlay the photos. Previous and next arrows let visitors choose a slide.
+The Bootstrap carousel sits near the top below the navigation. It cycles through dog, cat, and rabbit photographs with short captions. Previous and next arrows let visitors choose a slide.
 
 4. Pause control
 A Pause slideshow button below the carousel stops automatic rotation. Its label changes to Resume slideshow when paused.
